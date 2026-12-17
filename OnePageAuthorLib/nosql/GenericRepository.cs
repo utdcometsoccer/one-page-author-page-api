@@ -23,7 +23,7 @@ namespace InkStainedWretch.OnePageAuthorAPI.NoSQL
             _container = container ?? throw new ArgumentNullException(nameof(container));
         }
 
-        public async Task<TEntity?> GetByIdAsync(Guid id)
+        public virtual async Task<TEntity?> GetByIdAsync(Guid id)
         {
             try
             {
@@ -63,7 +63,7 @@ namespace InkStainedWretch.OnePageAuthorAPI.NoSQL
             return response.Resource;
         }
 
-        public async Task<TEntity> UpdateAsync(TEntity entity)
+        public virtual async Task<TEntity> UpdateAsync(TEntity entity)
         {
             // Assumes entity has an 'id' property as string
             var idProp = typeof(TEntity).GetProperty("id");
@@ -76,7 +76,7 @@ namespace InkStainedWretch.OnePageAuthorAPI.NoSQL
             return response.Resource;
         }
 
-        public async Task<bool> DeleteAsync(Guid id)
+        public virtual async Task<bool> DeleteAsync(Guid id)
         {
             try
             {

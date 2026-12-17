@@ -7,7 +7,7 @@ namespace OnePageAuthor.Test
     public class AuthorDataServiceTests
     {
         private Mock<IAuthorRepository> _authorRepoMock;
-        private Mock<InkStainedWretch.OnePageAuthorAPI.API.IGenericRepository<InkStainedWretch.OnePageAuthorAPI.Entities.Book>> _bookRepoMock;
+        private Mock<IBookRepository> _bookRepoMock;
         private Mock<InkStainedWretch.OnePageAuthorAPI.API.IGenericRepository<InkStainedWretch.OnePageAuthorAPI.Entities.Article>> _articleRepoMock;
         private Mock<IGenericRepository<Social>> _socialRepoMock;
         private AuthorDataService _service;
@@ -15,7 +15,7 @@ namespace OnePageAuthor.Test
         public AuthorDataServiceTests()
         {
             _authorRepoMock = new Mock<IAuthorRepository>();
-            _bookRepoMock = new Mock<InkStainedWretch.OnePageAuthorAPI.API.IGenericRepository<InkStainedWretch.OnePageAuthorAPI.Entities.Book>>();
+            _bookRepoMock = new Mock<IBookRepository>();
             _articleRepoMock = new Mock<InkStainedWretch.OnePageAuthorAPI.API.IGenericRepository<InkStainedWretch.OnePageAuthorAPI.Entities.Article>>();
             _socialRepoMock = new Mock<IGenericRepository<Social>>();
             _service = new AuthorDataService(
@@ -320,6 +320,154 @@ namespace OnePageAuthor.Test
 
             Assert.NotNull(result);
             Assert.Empty(result);
+        }
+
+        [Fact]
+        public async Task SaveAdminAuthorAsync_AssignsNewBookAndDeletesRemovedBook()
+        {
+            var authorId = Guid.NewGuid();
+            var removedBookId = Guid.NewGuid();
+            var author = new Author
+            {
+                id = authorId.ToString(),
+                AuthorName = "Updated author",
+                EmailAddress = "updated@example.com",
+                TopLevelDomain = "com",
+                SecondLevelDomain = "updated",
+                LanguageName = "en",
+                RegionName = "US",
+                WelcomeText = "Welcome",
+                AboutText = "Biography",
+                CopyrightText = "Copyright"
+            };
+            var removedBook = new InkStainedWretch.OnePageAuthorAPI.Entities.Book
+            {
+                id = removedBookId.ToString(),
+                AuthorID = authorId.ToString(),
+                Title = "Removed book"
+            };
+            var data = new AuthorAdminData
+            {
+                Author = author,
+                Books =
+                [
+                    new InkStainedWretch.OnePageAuthorAPI.Entities.Book
+                    {
+                        Title = "New book",
+                        URL = new Uri("https://example.com/book"),
+                        Cover = new Uri("https://example.com/cover.jpg")
+                    }
+                ]
+            };
+
+            _authorRepoMock.Setup(repository => repository.GetByDocumentIdAsync(authorId))
+                .ReturnsAsync(author);
+            _authorRepoMock.Setup(repository => repository.UpdateByDocumentIdAsync(author))
+                .ReturnsAsync(author);
+            _bookRepoMock.Setup(repository => repository.GetByAuthorIdAsync(authorId))
+                .ReturnsAsync(new List<InkStainedWretch.OnePageAuthorAPI.Entities.Book> { removedBook });
+            _bookRepoMock.Setup(repository => repository.UpsertAsync(It.IsAny<InkStainedWretch.OnePageAuthorAPI.Entities.Book>()))
+                .ReturnsAsync((InkStainedWretch.OnePageAuthorAPI.Entities.Book book) => book);
+            _bookRepoMock.Setup(repository => repository.DeleteByIdAndAuthorIdAsync(removedBookId, authorId))
+                .ReturnsAsync(true);
+
+            var result = await _service.SaveAdminAuthorAsync(authorId, data);
+
+            Assert.NotNull(result);
+            var savedBook = Assert.Single(result.Books);
+            Assert.True(Guid.TryParse(savedBook.id, out _));
+            Assert.Equal(authorId.ToString(), savedBook.AuthorID);
+            _bookRepoMock.Verify(repository => repository.DeleteByIdAndAuthorIdAsync(removedBookId, authorId), Times.Once);
+        }
+
+        [Fact]
+        public async Task SaveAdminAuthorAsync_MultipleFeaturedBooks_DoesNotUpdateAuthor()
+        {
+            var authorId = Guid.NewGuid();
+            var author = new Author
+            {
+                id = authorId.ToString(),
+                AuthorName = "Author",
+                EmailAddress = "author@example.com",
+                TopLevelDomain = "com",
+                SecondLevelDomain = "author",
+                LanguageName = "en",
+                RegionName = "US",
+                WelcomeText = string.Empty,
+                AboutText = string.Empty,
+                CopyrightText = string.Empty
+            };
+            var data = new AuthorAdminData
+            {
+                Author = author,
+                Books =
+                [
+                    new InkStainedWretch.OnePageAuthorAPI.Entities.Book
+                    {
+                        Title = "Featured one",
+                        URL = new Uri("https://example.com/one"),
+                        Cover = new Uri("https://example.com/one.jpg"),
+                        IsFeaturedHeroBook = true
+                    },
+                    new InkStainedWretch.OnePageAuthorAPI.Entities.Book
+                    {
+                        Title = "Featured two",
+                        URL = new Uri("https://example.com/two"),
+                        Cover = new Uri("https://example.com/two.jpg"),
+                        IsFeaturedHeroBook = true
+                    }
+                ]
+            };
+            _authorRepoMock.Setup(repository => repository.GetByDocumentIdAsync(authorId))
+                .ReturnsAsync(author);
+            _bookRepoMock.Setup(repository => repository.GetByAuthorIdAsync(authorId))
+                .ReturnsAsync(new List<InkStainedWretch.OnePageAuthorAPI.Entities.Book>());
+
+            var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
+                _service.SaveAdminAuthorAsync(authorId, data));
+
+            Assert.Contains("Only one book", exception.Message);
+            _authorRepoMock.Verify(repository => repository.UpdateByDocumentIdAsync(It.IsAny<Author>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task SaveAdminAuthorAsync_InvalidBookUrl_DoesNotUpdateAuthor()
+        {
+            var authorId = Guid.NewGuid();
+            var author = new Author
+            {
+                id = authorId.ToString(),
+                AuthorName = "Author",
+                EmailAddress = "author@example.com",
+                TopLevelDomain = "com",
+                SecondLevelDomain = "author",
+                LanguageName = "en",
+                RegionName = "US",
+                WelcomeText = string.Empty,
+                AboutText = string.Empty,
+                CopyrightText = string.Empty
+            };
+            var data = new AuthorAdminData
+            {
+                Author = author,
+                Books =
+                [
+                    new InkStainedWretch.OnePageAuthorAPI.Entities.Book
+                    {
+                        Title = "Book",
+                        URL = new Uri("/relative", UriKind.Relative),
+                        Cover = new Uri("https://example.com/cover.jpg")
+                    }
+                ]
+            };
+            _authorRepoMock.Setup(repository => repository.GetByDocumentIdAsync(authorId))
+                .ReturnsAsync(author);
+            _bookRepoMock.Setup(repository => repository.GetByAuthorIdAsync(authorId))
+                .ReturnsAsync(new List<InkStainedWretch.OnePageAuthorAPI.Entities.Book>());
+
+            await Assert.ThrowsAsync<ArgumentException>(() => _service.SaveAdminAuthorAsync(authorId, data));
+
+            _authorRepoMock.Verify(repository => repository.UpdateByDocumentIdAsync(It.IsAny<Author>()), Times.Never);
         }
     }
 }

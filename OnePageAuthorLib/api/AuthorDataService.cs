@@ -4,13 +4,13 @@ namespace InkStainedWretch.OnePageAuthorAPI.API
     public class AuthorDataService : IAuthorDataService
     {
         private readonly IAuthorRepository _authorRepository;
-        private readonly IGenericRepository<Entities.Book> _bookRepository;
+        private readonly IBookRepository _bookRepository;
         private readonly IGenericRepository<Entities.Article> _articleRepository;
         private readonly IGenericRepository<Entities.Social> _socialRepository;
 
         public AuthorDataService(
             IAuthorRepository authorRepository,
-            IGenericRepository<Entities.Book> bookRepository,
+            IBookRepository bookRepository,
             IGenericRepository<Entities.Article> articleRepository,
             IGenericRepository<Entities.Social> socialRepository)
         {
@@ -18,6 +18,99 @@ namespace InkStainedWretch.OnePageAuthorAPI.API
             _bookRepository = bookRepository;
             _articleRepository = articleRepository;
             _socialRepository = socialRepository;
+        }
+
+        public async Task<AuthorAdminData?> GetAdminAuthorAsync(Guid authorId)
+        {
+            var author = await _authorRepository.GetByDocumentIdAsync(authorId);
+            if (author == null)
+                return null;
+
+            var books = await _bookRepository.GetByAuthorIdAsync(authorId);
+            return new AuthorAdminData
+            {
+                Author = author,
+                Books = books.ToList()
+            };
+        }
+
+        public async Task<AuthorAdminData?> SaveAdminAuthorAsync(Guid authorId, AuthorAdminData data)
+        {
+            ArgumentNullException.ThrowIfNull(data);
+            ArgumentNullException.ThrowIfNull(data.Author);
+            ArgumentNullException.ThrowIfNull(data.Books);
+
+            if (!Guid.TryParse(data.Author.id, out var suppliedAuthorId) || suppliedAuthorId != authorId)
+                throw new ArgumentException("The author ID in the payload must match the route.", nameof(data));
+
+            if (string.IsNullOrWhiteSpace(data.Author.AuthorName)
+                || string.IsNullOrWhiteSpace(data.Author.EmailAddress)
+                || string.IsNullOrWhiteSpace(data.Author.TopLevelDomain)
+                || string.IsNullOrWhiteSpace(data.Author.SecondLevelDomain)
+                || string.IsNullOrWhiteSpace(data.Author.LanguageName)
+                || string.IsNullOrWhiteSpace(data.Author.RegionName))
+            {
+                throw new ArgumentException("Author name, email, domain, and locale fields are required.", nameof(data));
+            }
+
+            var existingAuthor = await _authorRepository.GetByDocumentIdAsync(authorId);
+            if (existingAuthor == null)
+                return null;
+
+            var existingBooks = await _bookRepository.GetByAuthorIdAsync(authorId);
+            var existingBookIds = existingBooks
+                .Select(book => Guid.TryParse(book.id, out var existingBookId) ? existingBookId : (Guid?)null)
+                .Where(bookId => bookId.HasValue)
+                .Select(bookId => bookId!.Value)
+                .ToHashSet();
+            if (data.Books.Count(book => book?.IsFeaturedHeroBook == true) > 1)
+                throw new ArgumentException("Only one book can be the featured hero book.", nameof(data));
+
+            var bookIds = new HashSet<Guid>();
+            foreach (var book in data.Books)
+            {
+                ArgumentNullException.ThrowIfNull(book);
+
+                if (string.IsNullOrWhiteSpace(book.Title))
+                    throw new ArgumentException("Every book must have a title.", nameof(data));
+                if (book.URL == null || !book.URL.IsAbsoluteUri || book.Cover == null || !book.Cover.IsAbsoluteUri)
+                    throw new ArgumentException("Every book must have absolute URL and cover image URLs.", nameof(data));
+
+                Guid normalizedBookId;
+                if (string.IsNullOrWhiteSpace(book.id))
+                    normalizedBookId = Guid.NewGuid();
+                else if (!Guid.TryParse(book.id, out normalizedBookId))
+                    throw new ArgumentException("Book IDs must be valid GUIDs.", nameof(data));
+                else if (!existingBookIds.Contains(normalizedBookId))
+                    throw new ArgumentException("Book IDs must belong to this author; omit the ID when adding a new book.", nameof(data));
+
+                if (!bookIds.Add(normalizedBookId))
+                    throw new ArgumentException("Book IDs must be unique.", nameof(data));
+
+                book.id = normalizedBookId.ToString();
+                book.AuthorID = authorId.ToString();
+            }
+
+            data.Author.id = authorId.ToString();
+            await _authorRepository.UpdateByDocumentIdAsync(data.Author);
+
+            foreach (var book in data.Books)
+                await _bookRepository.UpsertAsync(book);
+
+            var requestedBookIds = data.Books
+                .Select(book => Guid.Parse(book.id))
+                .ToHashSet();
+            foreach (var book in existingBooks)
+            {
+                if (Guid.TryParse(book.id, out var existingBookId) && !requestedBookIds.Contains(existingBookId))
+                    await _bookRepository.DeleteByIdAndAuthorIdAsync(existingBookId, authorId);
+            }
+
+            return new AuthorAdminData
+            {
+                Author = data.Author,
+                Books = data.Books
+            };
         }
 
         public async Task<AuthorResponse?> GetAuthorWithDataAsync(string topLevelDomain, string secondLevelDomain, string languageName, string? regionName = null)

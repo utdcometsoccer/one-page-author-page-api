@@ -1,0 +1,40 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+  font-family: 'DM Sans', 'Segoe UI', sans-serif;
+  color: #17211d;
+  background: #f7f8f6;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+
+  --ink: #17211d;
+  --muted: #77827c;
+  --line: #e8ece8;
+  --green: #277451;
+  --green-dark: #1d5e40;
+  --green-soft: #eaf4ee;
+  --paper: #fff;
+  --canvas: #f7f8f6;
+  --amber: #a76b21;
+  --amber-soft: #fff4e3;
+  --red: #b94141;
+  --shadow: 0 12px 36px rgb(22 37 29 / 7%);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-width: 360px;
+  min-height: 100vh;
+}
+
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .58; }
+input, textarea { color: var(--ink); }
+::selection { background: #cde7d7; }

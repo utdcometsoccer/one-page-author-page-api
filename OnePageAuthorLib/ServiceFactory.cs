@@ -317,7 +317,7 @@ namespace InkStainedWretch.OnePageAuthorAPI
                 var socialsContainer = sp.GetRequiredService<IContainerManager<Entities.Social>>().EnsureContainerAsync().GetAwaiter().GetResult();
 
                 var authorRepo = new NoSQL.AuthorRepository(authorsContainer);
-                var bookRepo = new NoSQL.GenericRepository<Entities.Book>(booksContainer);
+                var bookRepo = new NoSQL.BookRepository(booksContainer);
                 var articleRepo = new NoSQL.GenericRepository<Entities.Article>(articlesContainer);
                 var socialRepo = new NoSQL.GenericRepository<Entities.Social>(socialsContainer);
                 return new AuthorDataService(authorRepo, bookRepo, articleRepo, socialRepo);

@@ -51,5 +51,15 @@ namespace InkStainedWretch.OnePageAuthorAPI.API
         /// when a featured hero book is configured, or <c>null</c> if the author is not found.
         /// </returns>
         Task<AuthorResponse?> GetHomepageDataAsync(string topLevelDomain, string secondLevelDomain, string languageName, string? regionName = null);
+
+        /// <summary>
+        /// Gets an author and its books by author document ID for administrative editing.
+        /// </summary>
+        Task<AuthorAdminData?> GetAdminAuthorAsync(Guid authorId);
+
+        /// <summary>
+        /// Saves author fields and synchronizes its books for administrative editing.
+        /// </summary>
+        Task<AuthorAdminData?> SaveAdminAuthorAsync(Guid authorId, AuthorAdminData data);
     }
 }
