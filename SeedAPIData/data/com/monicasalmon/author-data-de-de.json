@@ -5,6 +5,19 @@
   "headshot": "/authorphotos/monica.avif",
   "books": [
     {
+      "title": "Bevor du stirbst, denn jetzt ist es zu spät",
+      "description": "Ich möchte verstehen, wie Männer wie du existieren können, die wissen, dass irgendwo auf der Welt ihre Tochter lebt, und doch nicht den geringsten Wunsch verspüren, sich ihr zu nähern.",
+      "url": "https://www.penguinlibros.com/us/tematicas/647369-audiolibro-antes-de-que-mueras-porque-tarde-ya-es-9786073882224",
+      "cover": "https://www.penguinlibros.com/us/8457530-thickbox_default/antes-de-que-mueras-porque-tarde-ya-es.jpg",
+      "isFeaturedHeroBook": true,
+      "subtitle": "Eine Geschichte über Liebe und Vergebung",
+      "coverImageAlt": "Cover von Bevor du stirbst, denn jetzt ist es zu spät",
+      "primaryCtaLabel": "Jetzt kaufen",
+      "secondaryCtaLabel": "Mehr erfahren",
+      "secondaryCtaUrl": "https://www.penguinlibros.com/us/tematicas/647369-audiolibro-antes-de-que-mueras-porque-tarde-ya-es-9786073882224",
+      "formats": ["Hörbuch", "eBook"]
+    },
+    {
       "title": "Debajo de mi piel (Spanische Ausgabe)",
       "description": "Unter meiner Haut",
       "url": "https://www.penguinlibros.com/us/tematicas/226997-ebook-debajo-de-mi-piel-9786073198110",
@@ -27,6 +40,12 @@
       "description": "Das bleibt unter uns",
       "url": "https://www.penguinlibros.com/us/tematicas/44750-audiolibro-que-quede-entre-nosotros-9786073180214",
       "cover": "/covers/quequedeentrenosotros.webp"
+    },
+    {
+      "title": "Das bleibt unter uns (Englische Ausgabe)",
+      "description": "Ein provokanter Roman über weibliche Begierde, Untreue und Selbstfindung, während Victoria sich auf eine lebensverändernde Affäre einlässt, die gesellschaftliche Erwartungen und ihre eigene Identität infrage stellt.",
+      "url": "https://amzn.to/4m6Pqoy",
+      "cover": "/covers/KeepItBetweenUs.jpg"
     }
   ],
   "copyright": "© 2025 Monica Salmon. Alle Rechte vorbehalten.",

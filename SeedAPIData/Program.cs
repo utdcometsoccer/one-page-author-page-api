@@ -1,10 +1,12 @@
 ﻿using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using InkStainedWretch.OnePageAuthorAPI;
+using InkStainedWretch.OnePageAuthorAPI.API;
 using InkStainedWretch.OnePageAuthorAPI.Entities;
 using Book = InkStainedWretch.OnePageAuthorAPI.Entities.Book;
 using Article = InkStainedWretch.OnePageAuthorAPI.Entities.Article;
 using Microsoft.Extensions.Configuration;
+using SeedAPIData;
 
 IConfiguration config = new ConfigurationBuilder()
 .AddUserSecrets<Program>()
@@ -30,10 +32,10 @@ services
     .AddAuthorRepositories();
 
 var provider = services.BuildServiceProvider();
-var authorRepository = provider.GetRequiredService<InkStainedWretch.OnePageAuthorAPI.NoSQL.AuthorRepository>();
-var bookRepository = provider.GetRequiredService<InkStainedWretch.OnePageAuthorAPI.NoSQL.GenericRepository<Book>>();
-var articleRepository = provider.GetRequiredService<InkStainedWretch.OnePageAuthorAPI.NoSQL.GenericRepository<Article>>();
-var socialRepository = provider.GetRequiredService<InkStainedWretch.OnePageAuthorAPI.NoSQL.GenericRepository<Social>>();
+var authorRepository = provider.GetRequiredService<IAuthorRepository>();
+var bookRepository = provider.GetRequiredService<IGenericRepository<Book>>();
+var articleRepository = provider.GetRequiredService<IGenericRepository<Article>>();
+var socialRepository = provider.GetRequiredService<IGenericRepository<Social>>();
 
 // Use the source data folder relative to the project directory
 string dataRoot = Utility.GetDataRoot();
@@ -88,15 +90,7 @@ foreach (var file in jsonFiles)
         {
             foreach (var bookElem in booksProp.EnumerateArray())
             {
-                var book = new Book
-                {
-                    id = Guid.NewGuid().ToString(),
-                    AuthorID = author.id,
-                    Title = bookElem.TryGetProperty("title", out var titleProp) ? titleProp.GetString() ?? "" : "",
-                    Description = bookElem.TryGetProperty("description", out var descProp) ? descProp.GetString() ?? "" : "",
-                    URL = bookElem.TryGetProperty("url", out var urlProp) && Uri.TryCreate(urlProp.GetString(), UriKind.Absolute, out var urlVal) ? urlVal : new Uri("https://example.com"),
-                    Cover = bookElem.TryGetProperty("cover", out var coverProp) && Uri.TryCreate(coverProp.GetString(), UriKind.RelativeOrAbsolute, out var coverVal) ? coverVal : new Uri("https://example.com/cover.jpg")
-                };
+                var book = BookJsonMapper.Map(bookElem, author.id);
                 books.Add(book);
             }
         }
@@ -138,27 +132,26 @@ foreach (var file in jsonFiles)
     {
         Console.WriteLine($"Error processing file {file}: {ex.Message}");
     }
-
-
-    // Save all parsed data to Cosmos DB
-    await SaveAuthorData(
-        authorRepository ?? throw new InvalidOperationException("AuthorRepository is null."),
-        bookRepository ?? throw new InvalidOperationException("BookRepository is null."),
-        articleRepository ?? throw new InvalidOperationException("ArticleRepository is null."),
-        socialRepository ?? throw new InvalidOperationException("SocialRepository is null."),
-        authors,
-        books,
-        articles,
-        socials);
-
-    // Print all data after processing
-    foreach (var author in authors)
-    {
-        WriteAuthorData(books, articles, socials, author);
-    }
 }
 
-async Task SaveAuthorData(InkStainedWretch.OnePageAuthorAPI.NoSQL.AuthorRepository authorRepository, InkStainedWretch.OnePageAuthorAPI.NoSQL.GenericRepository<Book> bookRepository, InkStainedWretch.OnePageAuthorAPI.NoSQL.GenericRepository<Article> articleRepository, InkStainedWretch.OnePageAuthorAPI.NoSQL.GenericRepository<Social> socialRepository, List<Author> authors, List<Book> books, List<Article> articles, List<Social> socials)
+// Save the complete parsed dataset once; saving accumulated lists inside the file loop
+// would attempt to create the previous files' entities again on every iteration.
+await SaveAuthorData(
+    authorRepository,
+    bookRepository,
+    articleRepository,
+    socialRepository,
+    authors,
+    books,
+    articles,
+    socials);
+
+foreach (var author in authors)
+{
+    WriteAuthorData(books, articles, socials, author);
+}
+
+async Task SaveAuthorData(IAuthorRepository authorRepository, IGenericRepository<Book> bookRepository, IGenericRepository<Article> articleRepository, IGenericRepository<Social> socialRepository, List<Author> authors, List<Book> books, List<Article> articles, List<Social> socials)
 {
     foreach (var author in authors)
     {

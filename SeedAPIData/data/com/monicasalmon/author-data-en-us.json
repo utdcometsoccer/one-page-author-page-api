@@ -4,6 +4,19 @@
   "aboutMe": "Clinical Psychologist, Bestselling Author, and Columnist.",
   "headshot": "/authorphotos/monica.avif",
   "books": [
+     {
+      "title": "Antes de que mueras, porque tarde ya es",
+      "description": "I wish I could understand how men like you can exist, knowing that somewhere in the world you have a daughter, yet not feeling even the slightest stirring within you to reach out to her.",
+      "url": "https://www.penguinlibros.com/us/tematicas/647369-audiolibro-antes-de-que-mueras-porque-tarde-ya-es-9786073882224",
+      "cover": "https://www.penguinlibros.com/us/8457530-thickbox_default/antes-de-que-mueras-porque-tarde-ya-es.jpg",
+      "isFeaturedHeroBook": true,
+      "subtitle": "Una historia sobre el amor y el perdón",
+      "coverImageAlt": "Portada de Antes de que mueras, porque tarde ya es",
+      "primaryCtaLabel": "Buy now",
+      "secondaryCtaLabel": "Learn more",
+      "secondaryCtaUrl": "https://www.penguinlibros.com/us/tematicas/647369-audiolibro-antes-de-que-mueras-porque-tarde-ya-es-9786073882224",
+      "formats": ["Audiolibro", "eBook"]
+    },
     {
       "title": "Debajo de mi piel (Spanish Edition)",
       "description": "Under My Skin: An endearing and supportive testimony that shows cancer is more a synonym for life than for death.",

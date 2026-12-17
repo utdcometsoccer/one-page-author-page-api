@@ -32,6 +32,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OnePageAuthorLib\OnePageAuthorLib.csproj" />
+    <ProjectReference Include="..\SeedAPIData\SeedAPIData.csproj" />
     <ProjectReference Include="..\ImageAPI\ImageAPI.csproj" />
     <ProjectReference Include="..\InkStainedWretchFunctions\InkStainedWretchFunctions.csproj" />
     <ProjectReference Include="..\InkStainedWretchStripe\InkStainedWretchStripe.csproj" />
