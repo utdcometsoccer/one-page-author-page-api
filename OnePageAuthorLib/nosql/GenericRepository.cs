@@ -57,6 +57,12 @@ namespace InkStainedWretch.OnePageAuthorAPI.NoSQL
             return response.Resource;
         }
 
+        public async Task<TEntity> UpsertAsync(TEntity entity)
+        {
+            var response = await _container.UpsertItemAsync(entity);
+            return response.Resource;
+        }
+
         public async Task<TEntity> UpdateAsync(TEntity entity)
         {
             // Assumes entity has an 'id' property as string

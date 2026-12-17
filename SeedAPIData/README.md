@@ -116,8 +116,9 @@ The seeder creates the following sample entities:
 
 ### Safe Operation
 
-- The seeder can be run multiple times safely
-- Existing records will be updated rather than duplicated
+- The seeder uses deterministic IDs and Cosmos DB upserts, so rerunning the same source data updates the same records instead of creating duplicates.
+- Records removed from source files are not automatically deleted from Cosmos DB.
+- Existing records created by older seeder versions with random IDs are not automatically migrated or deduplicated.
 - Includes verification and rollback capabilities
 - Provides detailed logging of all operations
 

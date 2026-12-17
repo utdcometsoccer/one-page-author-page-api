@@ -71,7 +71,12 @@ foreach (var file in jsonFiles)
         // Map JSON fields to Author properties
         var author = new Author
         {
-            id = Guid.NewGuid().ToString(),
+            id = SeedIdGenerator.CreateId(
+                "author",
+                topLevelDomain.ToLowerInvariant(),
+                secondLevelDomain.ToLowerInvariant(),
+                languageName.ToLowerInvariant(),
+                regionName.ToLowerInvariant()),
             TopLevelDomain = topLevelDomain,
             SecondLevelDomain = secondLevelDomain,
             LanguageName = languageName,
@@ -88,9 +93,10 @@ foreach (var file in jsonFiles)
         // Extract books
         if (root.TryGetProperty("books", out var booksProp) && booksProp.ValueKind == JsonValueKind.Array)
         {
+            var bookPosition = 0;
             foreach (var bookElem in booksProp.EnumerateArray())
             {
-                var book = BookJsonMapper.Map(bookElem, author.id);
+                var book = BookJsonMapper.Map(bookElem, author.id, bookPosition++);
                 books.Add(book);
             }
         }
@@ -99,14 +105,21 @@ foreach (var file in jsonFiles)
         {
             foreach (var articleElem in articlesProp.EnumerateArray())
             {
+                var title = articleElem.TryGetProperty("title", out var titleProp) ? titleProp.GetString() ?? "" : "";
+                var date = articleElem.TryGetProperty("date", out var dateProp) && DateTime.TryParse(dateProp.GetString(), out var dateVal) ? dateVal : DateTime.MinValue;
+                var articleUrl = articleElem.TryGetProperty("url", out var urlProp) ? urlProp.GetString() ?? "" : "";
+                var articleIdentityParts = !string.IsNullOrWhiteSpace(articleUrl)
+                    ? new[] { "url", articleUrl.Trim() }
+                    : new[] { "title-date", title.Trim(), date.ToString("O", System.Globalization.CultureInfo.InvariantCulture) };
+
                 var article = new Article
                 {
-                    id = Guid.NewGuid().ToString(),
+                    id = SeedIdGenerator.CreateId("article", new[] { author.id }.Concat(articleIdentityParts).ToArray()),
                     AuthorID = author.id,
-                    Title = articleElem.TryGetProperty("title", out var titleProp) ? titleProp.GetString() ?? "" : "",
-                    Date = articleElem.TryGetProperty("date", out var dateProp) && DateTime.TryParse(dateProp.GetString(), out var dateVal) ? dateVal : DateTime.MinValue,
+                    Title = title,
+                    Date = date,
                     Publication = articleElem.TryGetProperty("publication", out var pubProp) ? pubProp.GetString() ?? "" : "",
-                    URL = articleElem.TryGetProperty("url", out var urlProp) && Uri.TryCreate(urlProp.GetString(), UriKind.Absolute, out var urlVal) ? urlVal : new Uri("https://example.com")
+                    URL = Uri.TryCreate(articleUrl, UriKind.Absolute, out var articleUri) ? articleUri : new Uri("https://example.com")
                 };
                 articles.Add(article);
             }
@@ -117,12 +130,18 @@ foreach (var file in jsonFiles)
         {
             foreach (var socialElem in socialProp.EnumerateArray())
             {
+                var name = socialElem.TryGetProperty("name", out var nameProp2) ? nameProp2.GetString() ?? "" : "";
+                var socialUrl = socialElem.TryGetProperty("url", out var urlProp2) ? urlProp2.GetString() ?? "" : "";
+                var socialIdentityParts = !string.IsNullOrWhiteSpace(socialUrl)
+                    ? new[] { "url", socialUrl.Trim() }
+                    : new[] { "name", name.Trim() };
+
                 var social = new Social
                 {
-                    id = Guid.NewGuid().ToString(),
+                    id = SeedIdGenerator.CreateId("social", new[] { author.id }.Concat(socialIdentityParts).ToArray()),
                     AuthorID = author.id,
-                    Name = socialElem.TryGetProperty("name", out var nameProp2) ? nameProp2.GetString() ?? "" : "",
-                    URL = socialElem.TryGetProperty("url", out var urlProp2) && Uri.TryCreate(urlProp2.GetString(), UriKind.Absolute, out var urlVal2) ? urlVal2 : new Uri("https://example.com")
+                    Name = name,
+                    URL = Uri.TryCreate(socialUrl, UriKind.Absolute, out var socialUri) ? socialUri : new Uri("https://example.com")
                 };
                 socials.Add(social);
             }
@@ -134,8 +153,7 @@ foreach (var file in jsonFiles)
     }
 }
 
-// Save the complete parsed dataset once; saving accumulated lists inside the file loop
-// would attempt to create the previous files' entities again on every iteration.
+// Upserts with deterministic IDs keep repeated runs from creating duplicates.
 await SaveAuthorData(
     authorRepository,
     bookRepository,
@@ -155,19 +173,19 @@ async Task SaveAuthorData(IAuthorRepository authorRepository, IGenericRepository
 {
     foreach (var author in authors)
     {
-        await authorRepository.AddAsync(author);
+        await authorRepository.UpsertAsync(author);
     }
     foreach (var book in books)
     {
-        await bookRepository.AddAsync(book);
+        await bookRepository.UpsertAsync(book);
     }
     foreach (var article in articles)
     {
-        await articleRepository.AddAsync(article);
+        await articleRepository.UpsertAsync(article);
     }
     foreach (var social in socials)
     {
-        await socialRepository.AddAsync(social);
+        await socialRepository.UpsertAsync(social);
     }
 }
 
