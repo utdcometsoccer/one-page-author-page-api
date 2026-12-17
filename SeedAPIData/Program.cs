@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using InkStainedWretch.OnePageAuthorAPI;
+using InkStainedWretch.OnePageAuthorAPI.API;
 using InkStainedWretch.OnePageAuthorAPI.Entities;
 using Book = InkStainedWretch.OnePageAuthorAPI.Entities.Book;
 using Article = InkStainedWretch.OnePageAuthorAPI.Entities.Article;
@@ -31,10 +32,10 @@ services
     .AddAuthorRepositories();
 
 var provider = services.BuildServiceProvider();
-var authorRepository = provider.GetRequiredService<InkStainedWretch.OnePageAuthorAPI.NoSQL.AuthorRepository>();
-var bookRepository = provider.GetRequiredService<InkStainedWretch.OnePageAuthorAPI.NoSQL.GenericRepository<Book>>();
-var articleRepository = provider.GetRequiredService<InkStainedWretch.OnePageAuthorAPI.NoSQL.GenericRepository<Article>>();
-var socialRepository = provider.GetRequiredService<InkStainedWretch.OnePageAuthorAPI.NoSQL.GenericRepository<Social>>();
+var authorRepository = provider.GetRequiredService<IAuthorRepository>();
+var bookRepository = provider.GetRequiredService<IGenericRepository<Book>>();
+var articleRepository = provider.GetRequiredService<IGenericRepository<Article>>();
+var socialRepository = provider.GetRequiredService<IGenericRepository<Social>>();
 
 // Use the source data folder relative to the project directory
 string dataRoot = Utility.GetDataRoot();
@@ -151,7 +152,7 @@ foreach (var file in jsonFiles)
     }
 }
 
-async Task SaveAuthorData(InkStainedWretch.OnePageAuthorAPI.NoSQL.AuthorRepository authorRepository, InkStainedWretch.OnePageAuthorAPI.NoSQL.GenericRepository<Book> bookRepository, InkStainedWretch.OnePageAuthorAPI.NoSQL.GenericRepository<Article> articleRepository, InkStainedWretch.OnePageAuthorAPI.NoSQL.GenericRepository<Social> socialRepository, List<Author> authors, List<Book> books, List<Article> articles, List<Social> socials)
+async Task SaveAuthorData(IAuthorRepository authorRepository, IGenericRepository<Book> bookRepository, IGenericRepository<Article> articleRepository, IGenericRepository<Social> socialRepository, List<Author> authors, List<Book> books, List<Article> articles, List<Social> socials)
 {
     foreach (var author in authors)
     {

@@ -47,6 +47,13 @@ dotnet run
 
 ```
 
+### Troubleshooting
+
+The seeder resolves `IAuthorRepository` and `IGenericRepository<T>` from the
+service collection configured by `AddAuthorRepositories()`. If repository
+resolution fails, ensure the seeder is resolving these registered interfaces
+rather than the concrete repository implementation types.
+
 ## ⚙️ Configuration
 
 ### Required Settings
