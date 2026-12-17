@@ -132,24 +132,23 @@ foreach (var file in jsonFiles)
     {
         Console.WriteLine($"Error processing file {file}: {ex.Message}");
     }
+}
 
+// Save the complete parsed dataset once; saving accumulated lists inside the file loop
+// would attempt to create the previous files' entities again on every iteration.
+await SaveAuthorData(
+    authorRepository,
+    bookRepository,
+    articleRepository,
+    socialRepository,
+    authors,
+    books,
+    articles,
+    socials);
 
-    // Save all parsed data to Cosmos DB
-    await SaveAuthorData(
-        authorRepository ?? throw new InvalidOperationException("AuthorRepository is null."),
-        bookRepository ?? throw new InvalidOperationException("BookRepository is null."),
-        articleRepository ?? throw new InvalidOperationException("ArticleRepository is null."),
-        socialRepository ?? throw new InvalidOperationException("SocialRepository is null."),
-        authors,
-        books,
-        articles,
-        socials);
-
-    // Print all data after processing
-    foreach (var author in authors)
-    {
-        WriteAuthorData(books, articles, socials, author);
-    }
+foreach (var author in authors)
+{
+    WriteAuthorData(books, articles, socials, author);
 }
 
 async Task SaveAuthorData(IAuthorRepository authorRepository, IGenericRepository<Book> bookRepository, IGenericRepository<Article> articleRepository, IGenericRepository<Social> socialRepository, List<Author> authors, List<Book> books, List<Article> articles, List<Social> socials)
