@@ -26,16 +26,12 @@ Console.WriteLine($"Cosmos DB Database ID configured: {databaseId}");
 
 // Build a DI container using new extensions and resolve repositories
 var services = new ServiceCollection();
-services
-    .AddCosmosClient(endpointUri, primaryKey)
-    .AddCosmosDatabase(databaseId)
-    .AddAuthorRepositories();
+var mergeFromCosmos = args.Contains("--merge-from-cosmos", StringComparer.OrdinalIgnoreCase);
+services.AddCosmosClient(endpointUri, primaryKey);
+if (!mergeFromCosmos)
+    services.AddCosmosDatabase(databaseId).AddAuthorRepositories();
 
 var provider = services.BuildServiceProvider();
-var authorRepository = provider.GetRequiredService<IAuthorRepository>();
-var bookRepository = provider.GetRequiredService<IGenericRepository<Book>>();
-var articleRepository = provider.GetRequiredService<IGenericRepository<Article>>();
-var socialRepository = provider.GetRequiredService<IGenericRepository<Social>>();
 
 // Use the source data folder relative to the project directory
 string dataRoot = Utility.GetDataRoot();
@@ -46,6 +42,29 @@ if (!Directory.Exists(dataRoot))
 }
 
 var jsonFiles = Directory.GetFiles(dataRoot, "author-data-*.json", SearchOption.AllDirectories);
+if (jsonFiles.Length == 0)
+{
+    Console.WriteLine($"No author data files found under {dataRoot}.");
+    return;
+}
+
+if (mergeFromCosmos)
+{
+    var cosmosClient = provider.GetRequiredService<Microsoft.Azure.Cosmos.CosmosClient>();
+    var database = cosmosClient.GetDatabase(databaseId);
+    await database.ReadAsync();
+    await CosmosSeedDataMerger.MergeIntoSeedFilesAsync(
+        dataRoot,
+        jsonFiles,
+        database);
+    return;
+}
+
+var authorRepository = provider.GetRequiredService<IAuthorRepository>();
+var bookRepository = provider.GetRequiredService<IGenericRepository<Book>>();
+var articleRepository = provider.GetRequiredService<IGenericRepository<Article>>();
+var socialRepository = provider.GetRequiredService<IGenericRepository<Social>>();
+
 var authors = new List<Author>();
 var books = new List<Book>();
 var articles = new List<Article>();
@@ -77,6 +96,8 @@ foreach (var file in jsonFiles)
                 secondLevelDomain.ToLowerInvariant(),
                 languageName.ToLowerInvariant(),
                 regionName.ToLowerInvariant()),
+            IsDefault = root.TryGetProperty("isDefault", out var isDefaultProp) &&
+                isDefaultProp.ValueKind == JsonValueKind.True,
             TopLevelDomain = topLevelDomain,
             SecondLevelDomain = secondLevelDomain,
             LanguageName = languageName,

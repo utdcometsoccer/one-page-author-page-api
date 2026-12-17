@@ -122,6 +122,22 @@ The seeder creates the following sample entities:
 - Includes verification and rollback capabilities
 - Provides detailed logging of all operations
 
+### Merge Current Cosmos Data into Seed Files
+
+Run the seeder with `--merge-from-cosmos` to download current author, book,
+article, and social data and merge it into the matching JSON files:
+
+```bash
+dotnet run -- --merge-from-cosmos
+```
+
+This mode uses the configured Cosmos DB account and database but only writes to
+local seed JSON files; it does not write to Cosmos DB. Cosmos values replace
+matching seed fields, and records found only in Cosmos are appended. Records are
+matched by URL where available, with title/date/name fallbacks. If Cosmos
+contains multiple copies of a matching record, the most recently updated copy
+wins. This does not delete duplicate records from Cosmos DB.
+
 ### Verification
 
 After running the seeder:
