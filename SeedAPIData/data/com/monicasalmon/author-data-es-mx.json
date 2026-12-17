@@ -4,6 +4,19 @@
   "aboutMe": "Psicóloga clínica, autora best seller y columnista.",
   "headshot": "/authorphotos/monica.avif",
   "books": [
+     {
+      "title": "Antes de que mueras, porque tarde ya es",
+      "description": "Quisiera poder entender cómo pueden existir hombres como tú, que saben que en algún lugar del mundo tienen una hija y no los mueve ni una sola fibra para acercarse a ella",
+      "url": "https://www.penguinlibros.com/us/tematicas/647369-audiolibro-antes-de-que-mueras-porque-tarde-ya-es-9786073882224",
+      "cover": "https://www.penguinlibros.com/us/8457530-thickbox_default/antes-de-que-mueras-porque-tarde-ya-es.jpg",
+      "isFeaturedHeroBook": true,
+      "subtitle": "Una historia sobre el amor y el perdón",
+      "coverImageAlt": "Portada de Antes de que mueras, porque tarde ya es",
+      "primaryCtaLabel": "Comprar ahora",
+      "secondaryCtaLabel": "Más información",
+      "secondaryCtaUrl": "https://www.penguinlibros.com/us/tematicas/647369-audiolibro-antes-de-que-mueras-porque-tarde-ya-es-9786073882224",
+      "formats": ["Audiolibro", "eBook"]
+    },
     {
       "title": "Debajo de mi piel (Edición en español)",
       "description": "Un testimonio entrañable y solidario que muestra que el cáncer es más un sinónimo de vida que de muerte.",
@@ -27,6 +40,12 @@
       "description": "Una novela de aprendizaje y valentía que explora la feminidad, el erotismo y la entereza de la mujer.",
       "url": "https://www.penguinlibros.com/us/tematicas/44750-audiolibro-que-quede-entre-nosotros-9786073180214",
       "cover": "/covers/quequedeentrenosotros.webp"
+    },
+    {
+      "title": "Que quede entre nosotros (Edición en inglés)",
+      "description": "Una novela provocadora sobre el deseo femenino, la infidelidad y el autodescubrimiento mientras Victoria emprende una aventura transformadora que desafía las expectativas sociales y su propia identidad.",
+      "url": "https://amzn.to/4m6Pqoy",
+      "cover": "/covers/KeepItBetweenUs.jpg"
     }
   ],
   "copyright": "© 2025 Monica Salmon. Todos los derechos reservados.",

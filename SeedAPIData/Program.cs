@@ -5,6 +5,7 @@ using InkStainedWretch.OnePageAuthorAPI.Entities;
 using Book = InkStainedWretch.OnePageAuthorAPI.Entities.Book;
 using Article = InkStainedWretch.OnePageAuthorAPI.Entities.Article;
 using Microsoft.Extensions.Configuration;
+using SeedAPIData;
 
 IConfiguration config = new ConfigurationBuilder()
 .AddUserSecrets<Program>()
@@ -88,15 +89,7 @@ foreach (var file in jsonFiles)
         {
             foreach (var bookElem in booksProp.EnumerateArray())
             {
-                var book = new Book
-                {
-                    id = Guid.NewGuid().ToString(),
-                    AuthorID = author.id,
-                    Title = bookElem.TryGetProperty("title", out var titleProp) ? titleProp.GetString() ?? "" : "",
-                    Description = bookElem.TryGetProperty("description", out var descProp) ? descProp.GetString() ?? "" : "",
-                    URL = bookElem.TryGetProperty("url", out var urlProp) && Uri.TryCreate(urlProp.GetString(), UriKind.Absolute, out var urlVal) ? urlVal : new Uri("https://example.com"),
-                    Cover = bookElem.TryGetProperty("cover", out var coverProp) && Uri.TryCreate(coverProp.GetString(), UriKind.RelativeOrAbsolute, out var coverVal) ? coverVal : new Uri("https://example.com/cover.jpg")
-                };
+                var book = BookJsonMapper.Map(bookElem, author.id);
                 books.Add(book);
             }
         }
