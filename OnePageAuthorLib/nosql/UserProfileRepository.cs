@@ -54,6 +54,17 @@ namespace InkStainedWretch.OnePageAuthorAPI.NoSQL
             return response.Resource;
         }
 
+        public async Task<UserProfile> UpsertAsync(UserProfile entity)
+        {
+            if (string.IsNullOrWhiteSpace(entity.Upn))
+                throw new InvalidOperationException("UserProfile.Upn is required for partition key.");
+            if (string.IsNullOrWhiteSpace(entity.id))
+                entity.id = Guid.NewGuid().ToString();
+
+            var response = await _container.UpsertItemAsync(entity, new PartitionKey(entity.Upn));
+            return response.Resource;
+        }
+
         public async Task<UserProfile> UpdateAsync(UserProfile entity)
         {
             if (string.IsNullOrWhiteSpace(entity.id))

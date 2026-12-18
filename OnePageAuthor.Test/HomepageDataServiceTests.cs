@@ -13,7 +13,7 @@ namespace OnePageAuthor.Test
     public class HomepageDataServiceTests
     {
         private readonly Mock<IAuthorRepository> _authorRepoMock;
-        private readonly Mock<IGenericRepository<EntityBook>> _bookRepoMock;
+        private readonly Mock<IBookRepository> _bookRepoMock;
         private readonly Mock<IGenericRepository<EntityArticle>> _articleRepoMock;
         private readonly Mock<IGenericRepository<Social>> _socialRepoMock;
         private readonly AuthorDataService _service;
@@ -36,7 +36,7 @@ namespace OnePageAuthor.Test
         public HomepageDataServiceTests()
         {
             _authorRepoMock = new Mock<IAuthorRepository>();
-            _bookRepoMock = new Mock<IGenericRepository<EntityBook>>();
+            _bookRepoMock = new Mock<IBookRepository>();
             _articleRepoMock = new Mock<IGenericRepository<EntityArticle>>();
             _socialRepoMock = new Mock<IGenericRepository<Social>>();
             _service = new AuthorDataService(

@@ -8,6 +8,16 @@ namespace InkStainedWretch.OnePageAuthorAPI.API
     public interface IAuthorRepository : IGenericRepository<Author>
     {
         /// <summary>
+        /// Gets an author by its document ID without assuming that ID is the partition key.
+        /// </summary>
+        Task<Author?> GetByDocumentIdAsync(Guid id);
+
+        /// <summary>
+        /// Replaces an author and moves the document if its email partition key changed.
+        /// </summary>
+        Task<Author> UpdateByDocumentIdAsync(Author author);
+
+        /// <summary>
         /// Gets authors by TopLevelDomain and SecondLevelDomain where IsDefault is true.
         /// </summary>
         /// <param name="topLevelDomain">Top-level domain (e.g., "com").</param>

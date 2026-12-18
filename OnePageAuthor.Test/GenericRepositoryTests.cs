@@ -71,5 +71,31 @@ namespace OnePageAuthor.Test
             Assert.NotNull(result);
             Assert.True(result.Count > 0);
         }
+
+        [Fact]
+        public async Task UpsertAsync_PersistsEntity()
+        {
+            var cosmosMock = new Mock<IDataContainer>();
+            var book = new Book
+            {
+                id = "seed-book-id",
+                AuthorID = "seed-author-id",
+                Title = "Test Book",
+                Description = "Description",
+                URL = new Uri("https://example.com/book"),
+                Cover = new Uri("https://example.com/cover.jpg")
+            };
+            var responseMock = new Mock<ItemResponse<Book>>();
+            responseMock.Setup(response => response.Resource).Returns(book);
+            cosmosMock
+                .Setup(container => container.UpsertItemAsync(book))
+                .ReturnsAsync(responseMock.Object);
+            var repository = new GenericRepository<Book>(cosmosMock.Object);
+
+            var result = await repository.UpsertAsync(book);
+
+            Assert.Same(book, result);
+            cosmosMock.Verify(container => container.UpsertItemAsync(book), Times.Once);
+        }
     }
 }

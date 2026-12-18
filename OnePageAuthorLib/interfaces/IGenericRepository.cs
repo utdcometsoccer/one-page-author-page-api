@@ -28,6 +28,13 @@ namespace InkStainedWretch.OnePageAuthorAPI.API
         Task<TEntity> AddAsync(TEntity entity);
 
         /// <summary>
+        /// Creates or replaces an entity with the same id and partition key.
+        /// </summary>
+        /// <param name="entity">The entity to create or replace.</param>
+        /// <returns>The persisted entity.</returns>
+        Task<TEntity> UpsertAsync(TEntity entity);
+
+        /// <summary>
         /// Updates an entity.
         /// </summary>
         /// <param name="entity">The entity to update.</param>

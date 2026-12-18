@@ -24,10 +24,19 @@ public class BookJsonMapperTests
             }
             """;
         using var document = JsonDocument.Parse(json);
+        using var updatedDocument = JsonDocument.Parse("""
+            {
+              "title": "Updated Featured Title",
+              "url": "https://example.com/book",
+              "description": "Updated description"
+            }
+            """);
 
         var book = BookJsonMapper.Map(document.RootElement, "author-123");
+        var updatedBook = BookJsonMapper.Map(updatedDocument.RootElement, "author-123");
 
         Assert.False(string.IsNullOrWhiteSpace(book.id));
+        Assert.Equal(book.id, updatedBook.id);
         Assert.Equal("author-123", book.AuthorID);
         Assert.Equal("Featured Title", book.Title);
         Assert.Equal("Featured description", book.Description);

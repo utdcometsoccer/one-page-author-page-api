@@ -116,10 +116,27 @@ The seeder creates the following sample entities:
 
 ### Safe Operation
 
-- The seeder can be run multiple times safely
-- Existing records will be updated rather than duplicated
+- The seeder uses deterministic IDs and Cosmos DB upserts, so rerunning the same source data updates the same records instead of creating duplicates.
+- Records removed from source files are not automatically deleted from Cosmos DB.
+- Existing records created by older seeder versions with random IDs are not automatically migrated or deduplicated.
 - Includes verification and rollback capabilities
 - Provides detailed logging of all operations
+
+### Merge Current Cosmos Data into Seed Files
+
+Run the seeder with `--merge-from-cosmos` to download current author, book,
+article, and social data and merge it into the matching JSON files:
+
+```bash
+dotnet run -- --merge-from-cosmos
+```
+
+This mode uses the configured Cosmos DB account and database but only writes to
+local seed JSON files; it does not write to Cosmos DB. Cosmos values replace
+matching seed fields, and records found only in Cosmos are appended. Records are
+matched by URL where available, with title/date/name fallbacks. If Cosmos
+contains multiple copies of a matching record, the most recently updated copy
+wins. This does not delete duplicate records from Cosmos DB.
 
 ### Verification
 

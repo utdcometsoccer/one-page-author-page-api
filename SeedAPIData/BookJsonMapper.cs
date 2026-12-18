@@ -5,11 +5,17 @@ namespace SeedAPIData;
 
 public static class BookJsonMapper
 {
-    public static Book Map(JsonElement bookElement, string authorId)
+    public static Book Map(JsonElement bookElement, string authorId, int position = 0)
     {
         var title = GetString(bookElement, "title");
+        var sourceUrl = GetString(bookElement, "url").Trim();
         var url = GetUri(bookElement, "url", UriKind.Absolute, "https://example.com");
         var cover = GetUri(bookElement, "cover", UriKind.RelativeOrAbsolute, "https://example.com/cover.jpg");
+        var identityParts = !string.IsNullOrWhiteSpace(sourceUrl)
+            ? new[] { "url", sourceUrl }
+            : !string.IsNullOrWhiteSpace(title)
+                ? new[] { "title", title.Trim() }
+                : new[] { "position", position.ToString() };
 
         var formats = new List<string>();
         if (bookElement.TryGetProperty("formats", out var formatsElement) &&
@@ -28,7 +34,7 @@ public static class BookJsonMapper
 
         return new Book
         {
-            id = Guid.NewGuid().ToString(),
+            id = SeedIdGenerator.CreateId("book", new[] { authorId }.Concat(identityParts).ToArray()),
             AuthorID = authorId,
             Title = title,
             Description = GetString(bookElement, "description"),

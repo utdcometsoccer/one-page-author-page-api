@@ -31,10 +31,15 @@ namespace OnePageAuthor.Test
                 CopyrightText = "Copyright",
                 EmailAddress = "test@example.com"
             };
-            cosmosMock.Setup(c => c.ReadItemAsync<Author>(It.IsAny<string>(), It.IsAny<PartitionKey>())).Returns(Task.FromResult(author));
+            var iteratorMock = new Mock<FeedIterator<Author>>();
+            var responseMock = new Mock<FeedResponse<Author>>();
+            responseMock.Setup(r => r.Resource).Returns(new List<Author> { author });
+            iteratorMock.SetupSequence(i => i.HasMoreResults).Returns(true).Returns(false);
+            iteratorMock.Setup(i => i.ReadNextAsync(It.IsAny<CancellationToken>())).ReturnsAsync(responseMock.Object);
+            cosmosMock.Setup(c => c.GetItemQueryIterator<Author>(It.IsAny<QueryDefinition>(), null, null)).Returns(iteratorMock.Object);
             var repo = new AuthorRepository(cosmosMock.Object);
             var result = await repo.GetByIdAsync(authorId);
-            cosmosMock.Verify(c => c.ReadItemAsync<Author>(It.IsAny<string>(), It.IsAny<PartitionKey>()), Times.Once);
+            cosmosMock.Verify(c => c.GetItemQueryIterator<Author>(It.IsAny<QueryDefinition>(), null, null), Times.Once);
             Assert.NotNull(result);
             Assert.Equal(author.AuthorName, result.AuthorName);
         }
@@ -254,6 +259,86 @@ namespace OnePageAuthor.Test
             cosmosMock.Verify(c => c.GetItemQueryIterator<Author>(It.IsAny<QueryDefinition>(), null, null), Times.Once);
             Assert.NotNull(capturedQuery);
             Assert.Contains("ORDER BY c.AuthorName, c.id", capturedQuery.QueryText);
+        }
+
+        [Fact]
+        public async Task UpdateByDocumentIdAsync_UsesEmailPartitionKey()
+        {
+            var container = new Mock<IDataContainer>();
+            var authorId = Guid.NewGuid();
+            var existing = CreateAuthor(authorId, "author@example.com");
+            var updated = CreateAuthor(authorId, "author@example.com");
+            updated.AuthorName = "Updated author";
+            SetupAuthorQuery(container, existing);
+            container.Setup(data => data.ReplaceItemAsync(
+                    updated,
+                    updated.id,
+                    It.Is<PartitionKey>(key => key.Equals(new PartitionKey(existing.EmailAddress)))))
+                .ReturnsAsync(Mock.Of<ItemResponse<Author>>());
+            var repository = new AuthorRepository(container.Object);
+
+            var result = await repository.UpdateByDocumentIdAsync(updated);
+
+            Assert.Same(updated, result);
+            container.Verify(data => data.ReplaceItemAsync(
+                updated,
+                updated.id,
+                It.Is<PartitionKey>(key => key.Equals(new PartitionKey(existing.EmailAddress)))), Times.Once);
+        }
+
+        [Fact]
+        public async Task UpdateByDocumentIdAsync_EmailChanges_MovesPartitionAndRemovesOldCopy()
+        {
+            var container = new Mock<IDataContainer>();
+            var authorId = Guid.NewGuid();
+            var existing = CreateAuthor(authorId, "old@example.com");
+            var updated = CreateAuthor(authorId, "new@example.com");
+            SetupAuthorQuery(container, existing);
+            container.Setup(data => data.CreateItemAsync(
+                    updated,
+                    It.Is<PartitionKey>(key => key.Equals(new PartitionKey(updated.EmailAddress)))))
+                .ReturnsAsync(Mock.Of<ItemResponse<Author>>());
+            container.Setup(data => data.DeleteItemAsync<Author>(
+                    existing.id,
+                    It.Is<PartitionKey>(key => key.Equals(new PartitionKey(existing.EmailAddress)))))
+                .Returns(Task.CompletedTask);
+            var repository = new AuthorRepository(container.Object);
+
+            await repository.UpdateByDocumentIdAsync(updated);
+
+            container.Verify(data => data.CreateItemAsync(
+                updated,
+                It.Is<PartitionKey>(key => key.Equals(new PartitionKey(updated.EmailAddress)))), Times.Once);
+            container.Verify(data => data.DeleteItemAsync<Author>(
+                existing.id,
+                It.Is<PartitionKey>(key => key.Equals(new PartitionKey(existing.EmailAddress)))), Times.Once);
+        }
+
+        private static Author CreateAuthor(Guid id, string email) => new()
+        {
+            id = id.ToString(),
+            TopLevelDomain = "com",
+            SecondLevelDomain = "example",
+            LanguageName = "en",
+            RegionName = "US",
+            AuthorName = "Author",
+            WelcomeText = string.Empty,
+            AboutText = string.Empty,
+            CopyrightText = string.Empty,
+            EmailAddress = email
+        };
+
+        private static void SetupAuthorQuery(Mock<IDataContainer> container, Author author)
+        {
+            var iterator = new Mock<FeedIterator<Author>>();
+            var response = new Mock<FeedResponse<Author>>();
+            response.Setup(value => value.Resource).Returns(new List<Author> { author });
+            iterator.SetupSequence(value => value.HasMoreResults).Returns(true).Returns(false);
+            iterator.Setup(value => value.ReadNextAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync(response.Object);
+            container.Setup(value => value.GetItemQueryIterator<Author>(
+                    It.IsAny<QueryDefinition>(), null, null))
+                .Returns(iterator.Object);
         }
     }
 }

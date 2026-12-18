@@ -55,6 +55,81 @@ namespace InkStainedWretch.OnePageAuthorAPI.NoSQL
 
         public AuthorRepository(IDataContainer container) : base(container) { }
 
+        public override Task<Author?> GetByIdAsync(Guid id) => GetByDocumentIdAsync(id);
+
+        public override Task<Author> UpdateAsync(Author author) => UpdateByDocumentIdAsync(author);
+
+        public override async Task<bool> DeleteAsync(Guid id)
+        {
+            var author = await GetByDocumentIdAsync(id);
+            if (author == null)
+                return false;
+
+            await _container.DeleteItemAsync<Author>(
+                author.id,
+                new PartitionKey(author.EmailAddress));
+            return true;
+        }
+
+        public async Task<Author?> GetByDocumentIdAsync(Guid id)
+        {
+            var query = new QueryDefinition("SELECT * FROM c WHERE c.id = @id")
+                .WithParameter("@id", id.ToString());
+            using var iterator = _container.GetItemQueryIterator<Author>(query);
+            while (iterator.HasMoreResults)
+            {
+                var response = await iterator.ReadNextAsync();
+                var author = response.Resource.FirstOrDefault();
+                if (author != null)
+                    return author;
+            }
+
+            return null;
+        }
+
+        public async Task<Author> UpdateByDocumentIdAsync(Author author)
+        {
+            var authorId = Guid.Parse(author.id);
+            var existingAuthors = new List<Author>();
+            var query = new QueryDefinition("SELECT * FROM c WHERE c.id = @id")
+                .WithParameter("@id", authorId.ToString());
+            using (var iterator = _container.GetItemQueryIterator<Author>(query))
+            {
+                while (iterator.HasMoreResults)
+                {
+                    var response = await iterator.ReadNextAsync();
+                    existingAuthors.AddRange(response.Resource);
+                }
+            }
+
+            if (existingAuthors.Count == 0)
+                throw new InvalidOperationException($"Author '{authorId}' was not found.");
+
+            var currentAtTargetPartition = existingAuthors
+                .FirstOrDefault(existing => existing.EmailAddress == author.EmailAddress);
+
+            if (currentAtTargetPartition == null)
+            {
+                await _container.CreateItemAsync(author, new PartitionKey(author.EmailAddress));
+            }
+            else
+            {
+                await _container.ReplaceItemAsync(
+                    author,
+                    author.id,
+                    new PartitionKey(currentAtTargetPartition.EmailAddress));
+            }
+
+            foreach (var existing in existingAuthors.Where(existing => existing.EmailAddress != author.EmailAddress))
+            {
+                await _container.DeleteItemAsync<Author>(
+                    existing.id,
+                    new PartitionKey(existing.EmailAddress));
+            }
+
+            return author;
+        }
+
         /// <summary>
         /// Gets authors by TopLevelDomain, SecondLevelDomain, LanguageName, and RegionName.
         /// </summary>
