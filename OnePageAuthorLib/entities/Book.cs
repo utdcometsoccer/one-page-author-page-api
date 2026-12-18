@@ -27,6 +27,11 @@ namespace InkStainedWretch.OnePageAuthorAPI.Entities
         public string Description { get; set; }
 
         /// <summary>
+        /// The date the book was published.
+        /// </summary>
+        public DateTime? PublicationDate { get; set; }
+
+        /// <summary>
         /// The URL to the book's page or resource.
         /// </summary>
         public Uri URL { get; set; }
