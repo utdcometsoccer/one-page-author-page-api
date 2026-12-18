@@ -291,18 +291,17 @@ namespace InkStainedWretch.OnePageAuthorAPI.API
 
         public static List<API.Book> ConvertToApiBooks(List<Entities.Book> entityBooks)
         {
-            var apiBooks = new List<API.Book>();
-            foreach (var entity in entityBooks)
-            {
-                apiBooks.Add(new API.Book
+            return entityBooks
+                .OrderByDescending(entity => entity.PublicationDate)
+                .Select(entity => new API.Book
                 {
                     Title = entity.Title,
                     Description = entity.Description,
+                    PublicationDate = entity.PublicationDate?.ToString("yyyy-MM-dd"),
                     Url = entity.URL?.ToString() ?? string.Empty,
                     Cover = entity.Cover?.ToString() ?? string.Empty
-                });
-            }
-            return apiBooks;
+                })
+                .ToList();
         }
 
         public static List<API.Article> ConvertToApiArticles(List<Entities.Article> entityArticles)

@@ -16,6 +16,11 @@ namespace InkStainedWretch.OnePageAuthorAPI.API
         public string Description { get; set; }
 
         /// <summary>
+        /// The date the book was published, formatted as yyyy-MM-dd.
+        /// </summary>
+        public string? PublicationDate { get; set; }
+
+        /// <summary>
         /// The URL to the book.
         /// </summary>
         public string Url { get; set; }

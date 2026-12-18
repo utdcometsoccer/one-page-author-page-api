@@ -103,13 +103,19 @@ namespace OnePageAuthor.Test
         public void ConvertToApiBooks_ReturnsCorrectApiBooks()
         {
             var books = new List<InkStainedWretch.OnePageAuthorAPI.Entities.Book> {
-                new InkStainedWretch.OnePageAuthorAPI.Entities.Book { Title = "Book1", Description = "Desc1", URL = new Uri("http://book1.url"), Cover = new Uri("http://cover1.url") },
-                new InkStainedWretch.OnePageAuthorAPI.Entities.Book { Title = "Book2", Description = "Desc2", URL = new Uri("https://example.com"), Cover = new Uri("https://example.com") }
+                new InkStainedWretch.OnePageAuthorAPI.Entities.Book { Title = "Older book", Description = "Desc1", PublicationDate = new DateTime(2020, 1, 1), URL = new Uri("http://book1.url"), Cover = new Uri("http://cover1.url") },
+                new InkStainedWretch.OnePageAuthorAPI.Entities.Book { Title = "Newer book", Description = "Desc2", PublicationDate = new DateTime(2022, 6, 15), URL = new Uri("https://example.com"), Cover = new Uri("https://example.com") },
+                new InkStainedWretch.OnePageAuthorAPI.Entities.Book { Title = "Undated book", Description = "Desc3", URL = new Uri("https://example.org"), Cover = new Uri("https://example.org") }
             };
             var apiBooks = AuthorDataService.ConvertToApiBooks(books);
-            Assert.Equal(2, apiBooks.Count);
-            Assert.Equal("Book1", apiBooks[0].Title);
-            Assert.Equal("https://example.com/", apiBooks[1].Url);
+            Assert.Equal(3, apiBooks.Count);
+            Assert.Equal("Newer book", apiBooks[0].Title);
+            Assert.Equal("2022-06-15", apiBooks[0].PublicationDate);
+            Assert.Equal("Older book", apiBooks[1].Title);
+            Assert.Equal("2020-01-01", apiBooks[1].PublicationDate);
+            Assert.Equal("Undated book", apiBooks[2].Title);
+            Assert.Null(apiBooks[2].PublicationDate);
+            Assert.Equal("https://example.com/", apiBooks[0].Url);
         }
 
         [Fact]
