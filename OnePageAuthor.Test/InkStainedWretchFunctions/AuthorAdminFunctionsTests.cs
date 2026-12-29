@@ -15,6 +15,41 @@ namespace OnePageAuthor.Test.InkStainedWretchFunctions;
 public class AuthorAdminFunctionsTests
 {
     [Fact]
+    public async Task List_UsesRequestedPageAndReturnsServiceResults()
+    {
+        var fixture = new Fixture("Development", authDisabled: true);
+        var expectedAuthors = new List<AuthorApiResponse>
+        {
+            new()
+            {
+                id = Guid.NewGuid().ToString(),
+                AuthorName = "Author with book",
+                Books =
+                [
+                    new InkStainedWretch.OnePageAuthorAPI.API.Book
+                    {
+                        Title = "Expected book",
+                        Description = "Book description",
+                        Url = "https://example.com/book",
+                        Cover = "https://example.com/cover.jpg"
+                    }
+                ]
+            }
+        };
+        fixture.AuthorData.Setup(service => service.GetAllAuthorsPagedAsync(2, 10))
+            .ReturnsAsync(expectedAuthors);
+
+        var request = CreateRequest("GET");
+        request.QueryString = new QueryString("?page=2");
+
+        var result = await fixture.Function.List(request);
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Same(expectedAuthors, ok.Value);
+        fixture.AuthorData.Verify(service => service.GetAllAuthorsPagedAsync(2, 10), Times.Once);
+    }
+
+    [Fact]
     public async Task Run_ProductionWithDevelopmentOverrideStillRequiresToken()
     {
         var fixture = new Fixture("Production", authDisabled: true);

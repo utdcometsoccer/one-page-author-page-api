@@ -75,12 +75,17 @@ namespace OnePageAuthor.Test
                 }
             };
             var iteratorMock = new Mock<FeedIterator<Author>>();
-            var responseMock = new Mock<FeedResponse<Author>>();
-            responseMock.Setup(r => r.Resource).Returns(authors);
+            var firstResponseMock = new Mock<FeedResponse<Author>>();
+            firstResponseMock.Setup(r => r.Resource).Returns(new List<Author> { authors[0] });
+            var secondResponseMock = new Mock<FeedResponse<Author>>();
+            secondResponseMock.Setup(r => r.Resource).Returns(new List<Author> { authors[1] });
             iteratorMock.SetupSequence(i => i.HasMoreResults)
                 .Returns(true)
+                .Returns(true)
                 .Returns(false);
-            iteratorMock.Setup(i => i.ReadNextAsync(It.IsAny<CancellationToken>())).ReturnsAsync(responseMock.Object);
+            iteratorMock.SetupSequence(i => i.ReadNextAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync(firstResponseMock.Object)
+                .ReturnsAsync(secondResponseMock.Object);
             cosmosMock.Setup(c => c.GetItemQueryIterator<Author>(It.IsAny<QueryDefinition>(), null, null)).Returns(iteratorMock.Object);
             var repo = new AuthorRepository(cosmosMock.Object);
             var result = await repo.GetByDomainAndLocaleAsync("tld", "sld", "en", "us");
@@ -256,6 +261,7 @@ namespace OnePageAuthor.Test
             var result = await repo.GetAllPagedAsync(1, 10);
             Assert.NotNull(result);
             Assert.Equal(2, result.Count);
+            Assert.Equal(new[] { authors[0].id, authors[1].id }, result.Select(author => author.id));
             cosmosMock.Verify(c => c.GetItemQueryIterator<Author>(It.IsAny<QueryDefinition>(), null, null), Times.Once);
             Assert.NotNull(capturedQuery);
             Assert.Contains("ORDER BY c.AuthorName, c.id", capturedQuery.QueryText);
