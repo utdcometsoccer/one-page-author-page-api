@@ -3,11 +3,11 @@ using Moq;
 using Microsoft.Extensions.Logging;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using InkStainedWretchFunctions;
+using InkStainedWretch.Function;
 using InkStainedWretch.OnePageAuthorAPI.Entities;
 using InkStainedWretch.OnePageAuthorAPI.Interfaces;
 
-namespace OnePageAuthor.Test.InkStainedWretchFunctions
+namespace OnePageAuthor.Test.FunctionApp
 {
     /// <summary>
     /// Unit tests for GetExperiments Azure Function
