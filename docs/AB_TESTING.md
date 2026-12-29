@@ -465,7 +465,7 @@ The implementation follows the standard repository/service pattern used across t
 | Repository Interface | `OnePageAuthorLib/interfaces/IExperimentRepository.cs` | Contract |
 | Service | `OnePageAuthorLib/services/ExperimentService.cs` | Bucketing logic |
 | Service Interface | `OnePageAuthorLib/interfaces/IExperimentService.cs` | Contract |
-| API Endpoint | `InkStainedWretchFunctions/GetExperiments.cs` | HTTP function |
+| API Endpoint | `function-app/GetExperiments.cs` | HTTP function |
 | DI Registration | `OnePageAuthorLib/ServiceFactory.cs` | `AddExperimentRepository()`, `AddExperimentServices()` |
 
 ### Bucketing Algorithm
@@ -510,7 +510,7 @@ dotnet run
 ### Deployment Checklist
 
 1. Ensure the "Experiments" container is created (seeder handles this automatically; partition key `/Page`)
-2. Deploy `InkStainedWretchFunctions` with the `GetExperiments` endpoint
+2. Deploy `function-app` with the `GetExperiments` endpoint
 3. Run `SeedExperiments` to create initial experiments
 4. Integrate frontend to call `/api/experiments?page=<page>` on page load
 5. Track experiment exposures via analytics

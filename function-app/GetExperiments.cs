@@ -4,9 +4,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
-using System.Text.Json;
 
-namespace InkStainedWretchFunctions;
+namespace InkStainedWretch.Function;
 
 /// <summary>
 /// Azure Function HTTP endpoint for A/B testing experiment configuration.
@@ -43,11 +42,9 @@ public class GetExperiments
 
         try
         {
-            // Parse query parameters
             var userId = req.Query["userId"].FirstOrDefault();
             var page = req.Query["page"].FirstOrDefault();
 
-            // Validate required parameters
             if (string.IsNullOrWhiteSpace(page))
             {
                 _logger.LogWarning("Missing required 'page' parameter");
@@ -58,7 +55,6 @@ public class GetExperiments
                 });
             }
 
-            // Create request object
             var request = new GetExperimentsRequest
             {
                 UserId = userId,
@@ -68,7 +64,6 @@ public class GetExperiments
             _logger.LogInformation("Getting experiments for page: {Page}, userId: {UserId}",
                 page, userId ?? "(none)");
 
-            // Get experiment assignments
             var response = await _experimentService.GetExperimentsAsync(request);
 
             _logger.LogInformation("Successfully assigned {Count} experiments for session: {SessionId}",

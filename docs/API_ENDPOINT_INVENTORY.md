@@ -754,7 +754,7 @@ Where `status` is a `DomainRegistrationStatus` integer: 0=Pending, 1=InProgress,
 
 | Property | Value |
 |----------|-------|
-| **Source file** | `InkStainedWretchFunctions/GetExperiments.cs` |
+| **Source file** | `function-app/GetExperiments.cs` |
 | **HTTP method** | GET |
 | **Route** | `/api/experiments` |
 | **Authorization** | None |
@@ -778,7 +778,7 @@ Where `status` is a `DomainRegistrationStatus` integer: 0=Pending, 1=InProgress,
 
 **Status codes:** 200, 400, 500  
 **Services called:** `IExperimentService`  
-**Unit tests:** `OnePageAuthor.Test/InkStainedWretchFunctions/GetExperimentsTests.cs`
+**Unit tests:** `OnePageAuthor.Test/FunctionApp/GetExperimentsTests.cs`
 
 ---
 
