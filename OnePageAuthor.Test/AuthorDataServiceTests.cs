@@ -329,6 +329,53 @@ namespace OnePageAuthor.Test
         }
 
         [Fact]
+        public async Task GetAllAuthorsPagedAsync_EnumeratesPagesAndKeepsEachAuthorsBooksTogether()
+        {
+            var authors = CreateTestAuthors(12);
+            authors[0].AuthorName = "Idaho Edokpayi";
+            authors[10].AuthorName = "Idaho Edokpayi";
+            _authorRepoMock.Setup(repository => repository.GetAllPagedAsync(1, 10))
+                .ReturnsAsync(authors.Take(10).ToList());
+            _authorRepoMock.Setup(repository => repository.GetAllPagedAsync(2, 10))
+                .ReturnsAsync(authors.Skip(10).ToList());
+            SetupEmptyRelatedRepos();
+
+            var expectedBookTitlesByAuthorId = new Dictionary<string, string[]>();
+            foreach (var (author, index) in authors.Select((author, index) => (author, index)))
+            {
+                var titles = index == 0
+                    ? new[] { "Idaho Book One", "Idaho Book Two" }
+                    : new[] { $"Book for {author.id}" };
+                expectedBookTitlesByAuthorId[author.id] = titles;
+
+                _bookRepoMock.Setup(repository => repository.GetByAuthorIdAsync(Guid.Parse(author.id)))
+                    .ReturnsAsync(titles.Select(title => new InkStainedWretch.OnePageAuthorAPI.Entities.Book
+                    {
+                        AuthorID = author.id,
+                        Title = title,
+                        Description = string.Empty,
+                        URL = new Uri("https://example.com/book"),
+                        Cover = new Uri("https://example.com/cover.jpg")
+                    }).ToList());
+            }
+
+            var firstPage = await _service.GetAllAuthorsPagedAsync(1);
+            var secondPage = await _service.GetAllAuthorsPagedAsync(2);
+            var enumeratedAuthors = firstPage.Concat(secondPage).ToList();
+
+            Assert.Equal(authors.Count, enumeratedAuthors.Count);
+            Assert.Equal(authors.Count, enumeratedAuthors.Select(author => author.id).Distinct().Count());
+            Assert.Equal(authors.Select(author => author.id), enumeratedAuthors.Select(author => author.id));
+
+            foreach (var author in enumeratedAuthors)
+            {
+                Assert.Equal(
+                    expectedBookTitlesByAuthorId[author.id],
+                    author.Books.Select(book => book.Title));
+            }
+        }
+
+        [Fact]
         public async Task SaveAdminAuthorAsync_AssignsNewBookAndDeletesRemovedBook()
         {
             var authorId = Guid.NewGuid();
@@ -384,6 +431,54 @@ namespace OnePageAuthor.Test
             Assert.True(Guid.TryParse(savedBook.id, out _));
             Assert.Equal(authorId.ToString(), savedBook.AuthorID);
             _bookRepoMock.Verify(repository => repository.DeleteByIdAndAuthorIdAsync(removedBookId, authorId), Times.Once);
+        }
+
+        [Fact]
+        public async Task SaveAdminAuthorAsync_AllowsRelativeImagePathsButKeepsBookUrlAbsolute()
+        {
+            var authorId = Guid.NewGuid();
+            var author = new Author
+            {
+                id = authorId.ToString(),
+                AuthorName = "Author",
+                EmailAddress = "author@example.com",
+                TopLevelDomain = "com",
+                SecondLevelDomain = "author",
+                LanguageName = "en",
+                RegionName = "US",
+                WelcomeText = string.Empty,
+                AboutText = string.Empty,
+                CopyrightText = string.Empty,
+                HeadShotURL = "/images/author.jpg"
+            };
+            var relativeCover = new Uri("images/cover.jpg", UriKind.Relative);
+            var data = new AuthorAdminData
+            {
+                Author = author,
+                Books =
+                [
+                    new InkStainedWretch.OnePageAuthorAPI.Entities.Book
+                    {
+                        Title = "Book",
+                        URL = new Uri("https://example.com/book"),
+                        Cover = relativeCover
+                    }
+                ]
+            };
+            _authorRepoMock.Setup(repository => repository.GetByDocumentIdAsync(authorId))
+                .ReturnsAsync(author);
+            _authorRepoMock.Setup(repository => repository.UpdateByDocumentIdAsync(author))
+                .ReturnsAsync(author);
+            _bookRepoMock.Setup(repository => repository.GetByAuthorIdAsync(authorId))
+                .ReturnsAsync(new List<InkStainedWretch.OnePageAuthorAPI.Entities.Book>());
+            _bookRepoMock.Setup(repository => repository.UpsertAsync(It.IsAny<InkStainedWretch.OnePageAuthorAPI.Entities.Book>()))
+                .ReturnsAsync((InkStainedWretch.OnePageAuthorAPI.Entities.Book book) => book);
+
+            var result = await _service.SaveAdminAuthorAsync(authorId, data);
+
+            Assert.NotNull(result);
+            Assert.Equal("/images/author.jpg", result.Author.HeadShotURL);
+            Assert.Equal(relativeCover, Assert.Single(result.Books).Cover);
         }
 
         [Fact]

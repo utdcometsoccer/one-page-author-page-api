@@ -53,6 +53,9 @@ namespace InkStainedWretch.OnePageAuthorAPI.API
                 throw new ArgumentException("Author name, email, domain, and locale fields are required.", nameof(data));
             }
 
+            if (!IsValidImageUrl(data.Author.HeadShotURL))
+                throw new ArgumentException("The headshot image URL must be an absolute URL or relative path.", nameof(data));
+
             var existingAuthor = await _authorRepository.GetByDocumentIdAsync(authorId);
             if (existingAuthor == null)
                 return null;
@@ -73,8 +76,10 @@ namespace InkStainedWretch.OnePageAuthorAPI.API
 
                 if (string.IsNullOrWhiteSpace(book.Title))
                     throw new ArgumentException("Every book must have a title.", nameof(data));
-                if (book.URL == null || !book.URL.IsAbsoluteUri || book.Cover == null || !book.Cover.IsAbsoluteUri)
-                    throw new ArgumentException("Every book must have absolute URL and cover image URLs.", nameof(data));
+                if (book.URL == null || !book.URL.IsAbsoluteUri)
+                    throw new ArgumentException("Every book must have an absolute URL.", nameof(data));
+                if (!IsValidImageUrl(book.Cover))
+                    throw new ArgumentException("Every book must have an absolute cover image URL or relative path.", nameof(data));
 
                 Guid normalizedBookId;
                 if (string.IsNullOrWhiteSpace(book.id))
@@ -111,6 +116,28 @@ namespace InkStainedWretch.OnePageAuthorAPI.API
                 Author = data.Author,
                 Books = data.Books
             };
+        }
+
+        private static bool IsValidImageUrl(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return true;
+
+            return Uri.TryCreate(value, UriKind.RelativeOrAbsolute, out var uri)
+                && IsValidImageUrl(uri);
+        }
+
+        private static bool IsValidImageUrl(Uri? value)
+        {
+            if (value == null)
+                return false;
+            if (value.IsAbsoluteUri)
+                return true;
+
+            var path = value.OriginalString;
+            return !string.IsNullOrWhiteSpace(path)
+                && !path.StartsWith("//", StringComparison.Ordinal)
+                && !path.Contains('\\');
         }
 
         public async Task<AuthorResponse?> GetAuthorWithDataAsync(string topLevelDomain, string secondLevelDomain, string languageName, string? regionName = null)

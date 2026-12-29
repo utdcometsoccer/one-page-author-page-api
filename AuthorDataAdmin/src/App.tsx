@@ -59,7 +59,7 @@ export function AdminPage({ getAccessToken, onSignOut, authenticationError }: Ad
     setError('')
     try {
       const token = await getAccessToken()
-      const result = await apiRequest<AuthorSummary[]>(`/admin/authors?page=${page}`, token)
+      const result = await apiRequest<AuthorSummary[]>(`/management/authors?page=${page}`, token)
       setAuthors(result)
       setActiveId((current) => result.some((author) => author.id === current) ? current : '')
     } catch (requestError) {
@@ -85,7 +85,7 @@ export function AdminPage({ getAccessToken, onSignOut, authenticationError }: Ad
       setError('')
       try {
         const token = await getAccessToken()
-        const result = await apiRequest<AuthorAdminData>(`/admin/authors/${activeId}`, token)
+        const result = await apiRequest<AuthorAdminData>(`/management/authors/${activeId}`, token)
         if (!cancelled) setEditor(result)
       } catch (requestError) {
         if (!cancelled) setError(getErrorMessage(requestError))
@@ -174,7 +174,7 @@ export function AdminPage({ getAccessToken, onSignOut, authenticationError }: Ad
     try {
       const token = await getAccessToken()
       const result = await apiRequest<AuthorAdminData>(
-        `/admin/authors/${editor.author.id}`,
+        `/management/authors/${editor.author.id}`,
         token,
         { method: 'PUT', body: JSON.stringify(editor) },
       )
@@ -352,7 +352,7 @@ function ProfileFields({ author, onChange }: ProfileFieldsProps) {
             <textarea rows={6} value={author.aboutText} onChange={(event) => onChange('aboutText', event.target.value)} />
           </Field>
           <Field label="Headshot image URL" wide>
-            <div className="input-with-icon"><Image size={16} /><input type="url" value={author.headShotURL ?? ''} onChange={(event) => onChange('headShotURL', event.target.value)} placeholder="https://…" /></div>
+            <div className="input-with-icon"><Image size={16} /><input type="text" inputMode="url" value={author.headShotURL ?? ''} onChange={(event) => onChange('headShotURL', event.target.value)} placeholder="https://… or /images/headshot.jpg" /></div>
           </Field>
           <Field label="Copyright text" wide>
             <input value={author.copyrightText} onChange={(event) => onChange('copyrightText', event.target.value)} />
@@ -448,7 +448,7 @@ function BooksEditor({ books, onAdd, onChange, onRemove }: BooksEditorProps) {
               <input type="url" required value={book.url} onChange={(event) => onChange(index, 'url', event.target.value)} placeholder="https://…" />
             </Field>
             <Field label="Cover image URL" required>
-              <input type="url" required value={book.cover} onChange={(event) => onChange(index, 'cover', event.target.value)} placeholder="https://…" />
+              <input type="text" inputMode="url" required value={book.cover} onChange={(event) => onChange(index, 'cover', event.target.value)} placeholder="https://… or /images/cover.jpg" />
             </Field>
             <Field label="Cover image alt text">
               <input value={book.coverImageAlt ?? ''} onChange={(event) => onChange(index, 'coverImageAlt', event.target.value)} />

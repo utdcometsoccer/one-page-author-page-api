@@ -39,7 +39,7 @@ public sealed class AuthorAdminFunctions
 
     [Function("AdminAuthors")]
     public async Task<IActionResult> List(
-        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "admin/authors")] HttpRequest req)
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "management/authors")] HttpRequest req)
     {
         var authError = await AuthorizeAsync(req, "Author.Read");
         if (authError != null)
@@ -59,7 +59,7 @@ public sealed class AuthorAdminFunctions
 
     [Function("AdminAuthor")]
     public async Task<IActionResult> Run(
-        [HttpTrigger(AuthorizationLevel.Anonymous, "get", "put", Route = "admin/authors/{authorId}")] HttpRequest req,
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", "put", Route = "management/authors/{authorId}")] HttpRequest req,
         string authorId)
     {
         if (!Guid.TryParse(authorId, out var parsedAuthorId))
